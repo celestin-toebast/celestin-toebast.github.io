@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NickelRun back-up</title>
+<style>
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;margin:0;padding:24px;background:#f4f7fb;color:#12202f}
+main{max-width:520px;margin:0 auto}
+h1{font-size:24px;margin:0 0 6px}
+.card{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 1px 4px #0002}
+button{font:inherit;font-weight:600;padding:12px 18px;border:0;border-radius:10px;background:#2563eb;color:#fff;width:100%}
+label{display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:14px}
+.m{color:#5b6b7c;font-size:14px}.ok{color:#15803d}.bad{color:#b91c1c}
+</style></head><body><main>
+<h1>NickelRun back-up</h1>
+<p class="m">Haalt je NickelRun-gegevens uit deze browser (van het oude adres) en maakt er een bestand van. Dat zet je daarna terug op run.celestintoebast.nl via Meer → Gegevens meenemen → Back-up terugzetten.</p>
+<div class="card" id="st">Even kijken…</div>
+<div class="card" id="go" style="display:none">
+<label><input type="checkbox" id="key"><span>Intervals.icu-sleutel meenemen <span class="m">(staat leesbaar in het bestand)</span></span></label>
+<button id="mk">Back-up maken</button>
+<p class="m" id="msg"></p></div>
+<script>
+(function(){
+var st=document.getElementById('st'),go=document.getElementById('go'),msg=document.getElementById('msg'),data={};
+try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(sr:|loopcoach:)/.test(k))data[k]=localStorage.getItem(k);}}catch(e){}
+var core=null;try{core=data['loopcoach:v1']?JSON.parse(data['loopcoach:v1']):null;}catch(e){}
+if(!core||!core.profile){st.innerHTML='<b class="bad">Geen NickelRun-gegevens gevonden in deze browser.</b><br><span class="m">Probeer dezelfde browser of app waarmee je NickelRun eerder gebruikte. Een snelkoppeling op het beginscherm kan een eigen opslag hebben.</span>';return;}
+st.innerHTML='<b class="ok">Gegevens gevonden</b><br><span class="m">Naam: '+String(core.profile.name||'-').replace(/[<>&]/g,'')+' · '+((core.acts||[]).length)+' runs'+(core.plan?' · schema aanwezig':'')+'</span>';
+go.style.display='block';
+document.getElementById('mk').onclick=async function(){
+ var o={};Object.keys(data).forEach(function(k){if(k!=='sr:icu:key'||document.getElementById('key').checked)o[k]=data[k];});
+ var json=JSON.stringify({app:'nickelrun',v:1,at:new Date().toISOString(),from:location.host,runs:(core.acts||[]).length,data:o});
+ var name='nickelrun-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ try{var f=new File([json],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'NickelRun back-up'});msg.textContent='Gedeeld. Bewaar het bestand ergens veilig.';return;}
+ }catch(e){if(e&&e.name==='AbortError')return;}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+ msg.textContent='Klaar: '+name+' staat in je downloads.';
+};
+})();
+</script></main></body></html>
